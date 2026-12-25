@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <g id="Group_133" data-name="Group 133" transform="translate(-3435 -2663)">
+    <g id="Rectangle_116" data-name="Rectangle 116" transform="translate(3435 2663)" fill="#fff" stroke="#707070" stroke-width="1" opacity="0">
+      <rect width="24" height="24" stroke="none"/>
+      <rect x="0.5" y="0.5" width="23" height="23" fill="none"/>
+    </g>
+    <g id="Group_132" data-name="Group 132" transform="translate(-59.137 25.214)">
+      <path id="Path_29" data-name="Path 29" d="M6,28.162A2.555,2.555,0,0,1,8.432,25.5H21.564" transform="translate(3491.653 2629.68)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
+      <path id="Path_136" data-name="Path 136" d="M8.185,14.408v3.111m4.148-3.111v3.111h0m4.148-3.111v3.111M3,23.157H21.667M3,10.259H21.667M3,7.148,12.333,3l9.333,4.148M4.037,10.259H20.63v12.9H4.037Z" transform="translate(3493.804 2636.708)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
+    </g>
+  </g>
+</svg>

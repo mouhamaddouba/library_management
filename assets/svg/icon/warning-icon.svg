@@ -1,0 +1,4 @@
+<svg id="warning-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <rect id="Rectangle_1911" data-name="Rectangle 1911" width="24" height="24" fill="#ffb703" opacity="0"/>
+  <path id="Path_1849" data-name="Path 1849" d="M16.855,18H3A3,3,0,0,1,.4,13.5l6.927-12a3,3,0,0,1,5.2,0l6.928,12a3,3,0,0,1-2.6,4.5M9.925,2a.991.991,0,0,0-.5.134A1.006,1.006,0,0,0,9.06,2.5l-6.927,12A1,1,0,0,0,3,16H16.855a1,1,0,0,0,.866-1.5l-6.928-12A1,1,0,0,0,9.925,2m.012,12a1,1,0,0,1-.01-2h.01a1,1,0,0,1,0,2m-.01-4a1,1,0,0,1-1-1V7a1,1,0,0,1,2,0V9a1,1,0,0,1-1,1" transform="translate(2.073 3)" fill="#ffb703"/>
+</svg>

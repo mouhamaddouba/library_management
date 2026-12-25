@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "605799435978",
+    "project_id": "maktabty-240cb",
+    "storage_bucket": "maktabty-240cb.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:605799435978:android:bade0f33fcfa0a268dee33",
+        "android_client_info": {
+          "package_name": "com.libsystems.library_management"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "605799435978-repsacqr78pntj51cdk9ppcuj803idq2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.libsystems.library_management",
+            "certificate_hash": "160b09bf9cdc2a9d03d5fdab9854d9707fbbd1fd"
+          }
+        },
+        {
+          "client_id": "605799435978-k9md320rgii34io39pvvl9gu4oc6aue7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnCdRHxX2HHHUvyPaPe4b-SskBjh-6s8A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "605799435978-k9md320rgii34io39pvvl9gu4oc6aue7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
