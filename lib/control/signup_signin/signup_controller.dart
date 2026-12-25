@@ -1,5 +1,6 @@
+import '../../util/api/app_dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart' as network;
 import 'package:library_management/control/signup_signin/login_controller.dart';
@@ -14,7 +15,7 @@ enum RegisterFieldType {
   age,
   email,
   password,
-  confirmPassword
+  confirmPassword,
 }
 
 class SignUpController extends GetxController {
@@ -28,16 +29,14 @@ class SignUpController extends GetxController {
   final formKey = GlobalKey<FormState>();
   RxBool loadingData = false.obs;
 
-  validateFields() {}
-
   Future<void> registerUser() async {
     try {
       if (!formKey.currentState!.validate()) {
         return;
       }
       loadingData.value = true;
-      network.Dio dio = network.Dio();
-      network.Response response = await dio.post(
+      final dio = createDio();
+      final response = await dio.post(
         ApiLinks.domainLink + ApiLinks.registerLink,
         data: {
           "firstName": firstNameTextController.text,
@@ -50,7 +49,7 @@ class SignUpController extends GetxController {
       );
 
       if (kDebugMode) {
-        print(response.data);
+        debugPrint('${response.data}');
       }
 
       User user = User.fromJson(response.data['data']);
@@ -61,16 +60,21 @@ class SignUpController extends GetxController {
       );
     } catch (exception) {
       if (kDebugMode) {
-        print(exception);
+        debugPrint('$exception');
       }
-      if (exception is network.DioError) {
-        network.DioError dioError = exception;
+      if (exception is network.DioException) {
+        final dioError = exception;
         if (dioError.response?.statusCode == 400) {
           /// entered data not valid
           showAppDialog(locale.tr('credentials_not_valid'));
         } else if (dioError.response?.statusCode == 409) {
           /// user exists
           showAppDialog(locale.tr('user_already_exists'));
+        } else {
+          showAppDialog(
+            locale.tr('default_error_message'),
+            icon: Icons.cloud_off_rounded,
+          );
         }
       }
     }
@@ -89,13 +93,13 @@ class SignUpController extends GetxController {
   }
 
   @override
-  void dispose() {
+  void onClose() {
     firstNameTextController.dispose();
     lastNameTextController.dispose();
     ageTextController.dispose();
     emailTextController.dispose();
     passwordTextController.dispose();
     confirmPasswordTextController.dispose();
-    super.dispose();
+    super.onClose();
   }
 }

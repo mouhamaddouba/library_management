@@ -1,67 +1,63 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:library_management/util/ui/material.dart';
+import 'package:easy_localization/easy_localization.dart' as locale;
 import 'package:library_management/model/reviews_model.dart';
-import '../../widget/general/book_image_widget.dart';
+import '../../../util/theme/app_palette.dart';
+import '../../widget/general/author_avatar.dart';
+import '../../widget/general/star_rating.dart';
 
 class ReviewItem extends StatelessWidget {
-  const ReviewItem({Key? key, required this.review}) : super(key: key);
+  const ReviewItem({super.key, required this.review});
   final SingleReview review;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    final name = review.user?.fullName ?? locale.tr('a_reader');
+    final date = review.createdAt == null
+        ? ''
+        : locale.DateFormat.yMMMd(
+            context.locale.languageCode,
+          ).format(review.createdAt!);
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.h, vertical: 7.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  SizedBox(
-                    width: 34,
-                    height: 34,
-                    child: BookImageWidget(
-                      url: review.user?.image ?? '',
-                    ),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: p.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AuthorAvatar(
+                  url: review.user?.image ?? '',
+                  name: name,
+                  size: 38,
+                  ring: false,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: context.text.titleSmall),
+                      if (date.isNotEmpty)
+                        Text(date, style: context.text.labelSmall),
+                    ],
                   ),
-                  const SizedBox(
-                    width: 10,
-                  ),
-                  Text(
-                    review.user?.firstName ?? '',
-                    style: Theme.of(context).textTheme.headline5,
-                  )
-                ],
-              ),
-              Row(
-                children: [
-                  Icon(
-                    Icons.star,
-                    color: Colors.yellow,
-                    size: 14.w,
-                  ),
-                  const SizedBox(
-                    width: 6,
-                  ),
-                  Text(
-                    review.rating.toString(),
-                    style: Theme.of(context).textTheme.subtitle2,
-                  )
-                ],
-              ),
+                ),
+                StarRow(rating: review.rating, size: 15),
+              ],
+            ),
+            if (review.comment.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(review.comment, style: context.text.bodyMedium),
             ],
-          ),
-          SizedBox(
-            height: 10.h,
-          ),
-          Text(
-            review.comment,
-            style: Theme.of(context).textTheme.caption,
-            textAlign: TextAlign.start,
-          )
-        ],
+          ],
+        ),
       ),
     );
   }

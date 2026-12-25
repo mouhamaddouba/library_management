@@ -1,15 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:get/get_state_manager/src/simple/get_state.dart';
+import 'package:library_management/util/ui/material.dart';
+import 'package:get/get.dart';
 import 'package:library_management/util/constants/const_assets.dart';
 import '../../../control/home_screens/home_screen_controller.dart';
 import '../../../util/constants/const_controller_tags.dart';
-import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
+import '../../widget/general/floating_nav_bar.dart';
 
 class MainBottomNavigationBar extends StatelessWidget {
-  const MainBottomNavigationBar({Key? key}) : super(key: key);
+  const MainBottomNavigationBar({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -17,49 +15,30 @@ class MainBottomNavigationBar extends StatelessWidget {
       init: HomeScreenController(),
       tag: kHomeScreenControllerTag,
       builder: (controller) {
-        return SalomonBottomBar(
+        return FloatingNavBar(
           currentIndex: controller.currentHomeScreen.index,
           onTap: (index) {
-            controller.changeHomeScreen(
-              HomeScreens.values[index],
-            );
+            final next = HomeScreens.values[index];
+            if (next != controller.currentHomeScreen) {
+              controller.changeHomeScreen(next);
+            }
           },
           items: [
-            SalomonBottomBarItem(
-              icon: SvgPicture.asset(kSVGIconsPath + kHomeIcon,
-                  width: 24.w,
-                  height: 24.w,
-                  color: controller.currentHomeScreen == HomeScreens.home
-                      ? Theme.of(context).primaryColor
-                      : Theme.of(context).textTheme.headline4!.color),
-              title: Text(locale.tr('home')),
+            FloatingNavItem(
+              label: locale.tr('home'),
+              svgAsset: kSVGIconsPath + kHomeIcon,
             ),
-            SalomonBottomBarItem(
-              icon: SvgPicture.asset(kSVGIconsPath + kBookIcon,
-                  width: 24.w,
-                  height: 24.w,
-                  color: controller.currentHomeScreen == HomeScreens.bookshelf
-                      ? Theme.of(context).primaryColor
-                      : Theme.of(context).textTheme.headline4!.color),
-              title: Text(locale.tr('bookshelf')),
+            FloatingNavItem(
+              label: locale.tr('bookshelf'),
+              svgAsset: kSVGIconsPath + kBookIcon,
             ),
-            SalomonBottomBarItem(
-              icon: SvgPicture.asset(kSVGIconsPath + kLibraryIcon,
-                  width: 24.w,
-                  height: 24.w,
-                  color: controller.currentHomeScreen == HomeScreens.libraries
-                      ? Theme.of(context).primaryColor
-                      : Theme.of(context).textTheme.headline4!.color),
-              title: Text(locale.tr('library')),
+            FloatingNavItem(
+              label: locale.tr('libraries'),
+              svgAsset: kSVGIconsPath + kLibraryIcon,
             ),
-            SalomonBottomBarItem(
-              icon: SvgPicture.asset(kSVGIconsPath + kUserIcon,
-                  width: 24.w,
-                  height: 24.w,
-                  color: controller.currentHomeScreen == HomeScreens.profile
-                      ? Theme.of(context).primaryColor
-                      : Theme.of(context).textTheme.headline4!.color),
-              title: Text(locale.tr('profile')),
+            FloatingNavItem(
+              label: locale.tr('profile'),
+              svgAsset: kSVGIconsPath + kUserIcon,
             ),
           ],
         );

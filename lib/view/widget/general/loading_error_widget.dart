@@ -1,37 +1,52 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
-
+import '../../../util/motion/reveal.dart';
+import '../../../util/theme/app_palette.dart';
 import 'general_app_actions_button.dart';
 
+/// Error state with a retry button.
 class LoadingErrorWidget extends StatelessWidget {
-  const LoadingErrorWidget(
-      {Key? key, this.message = 'حصل خطأ', required this.onTap})
-      : super(key: key);
-  final String message;
+  const LoadingErrorWidget({super.key, this.message, required this.onTap});
+
+  final String? message;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            message,
-            style: Theme.of(context).textTheme.headline4,
+      child: Reveal(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.roseSoft,
+                ),
+                child: Icon(Icons.cloud_off_rounded, size: 34, color: p.rose),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                message ?? locale.tr('default_error_message'),
+                textAlign: TextAlign.center,
+                style: context.text.bodyMedium?.copyWith(color: p.inkSoft),
+              ),
+              const SizedBox(height: 16),
+              GeneralAppActionsButton(
+                title: locale.tr('retry'),
+                onTap: onTap,
+                compact: true,
+                isOutLine: true,
+                icon: Icons.refresh_rounded,
+              ),
+            ],
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: 25.0,
-              horizontal: 20.h,
-            ),
-            child: GeneralAppActionsButton(
-              title: locale.tr('retry'),
-              onTap: onTap,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

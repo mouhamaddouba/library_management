@@ -1,7 +1,5 @@
 class LoginModel {
-  LoginModel({
-    required this.data,
-  });
+  LoginModel({required this.data});
   late final UserData data;
 
   LoginModel.fromJson(Map<String, dynamic> json) {
@@ -10,10 +8,7 @@ class LoginModel {
 }
 
 class UserData {
-  UserData({
-    required this.accessToken,
-    required this.user,
-  });
+  UserData({required this.accessToken, required this.user});
   late final String accessToken;
   late final User user;
 
@@ -32,6 +27,7 @@ class User {
     required this.email,
     required this.role,
     this.libraryId,
+    this.image = '',
   });
   late final String id;
   late final String firstName;
@@ -40,13 +36,17 @@ class User {
   late final String email;
   late final String role;
   late final String image;
+
+  String get fullName => '$firstName $lastName'.trim();
+
+  bool get isLibrarian => role.toLowerCase() != 'user';
   late final String? libraryId;
 
   User.fromJson(Map<String, dynamic> json) {
     id = json['_id'];
     firstName = json['firstName'] ?? '';
     lastName = json['lastName'] ?? '';
-    age = json['age'] ?? '';
+    age = (json['age'] as num?)?.toInt() ?? 0;
     email = json['email'] ?? '';
     role = json['role'] ?? 'user';
     image = json['image'] ?? '';

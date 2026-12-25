@@ -1,5 +1,6 @@
+import '../../util/api/app_dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart' as network;
 import 'package:library_management/control/global/user_controller.dart';
@@ -25,8 +26,8 @@ class LoginController extends GetxController {
         return;
       }
       loadingData.value = true;
-      network.Dio dio = network.Dio();
-      network.Response response = await dio.post(
+      final dio = createDio();
+      final response = await dio.post(
         ApiLinks.domainLink + ApiLinks.loginLink,
         data: {
           'email': email ?? emailController.text,
@@ -40,17 +41,33 @@ class LoginController extends GetxController {
       await initialScreenGetter();
     } catch (exception) {
       if (kDebugMode) {
-        print(exception);
+        debugPrint('$exception');
       }
-      if (exception is network.DioError) {
-        network.DioError dioError = exception;
+      if (exception is network.DioException) {
+        final dioError = exception;
         if (dioError.response?.statusCode == 400 ||
             dioError.response?.statusCode == 401) {
-          showAppDialog(locale.tr('credentials_not_valid'));
+          showAppDialog(
+            locale.tr('credentials_not_valid'),
+            icon: Icons.lock_outline_rounded,
+          );
+        } else {
+          showAppDialog(
+            locale.tr('default_error_message'),
+            icon: Icons.cloud_off_rounded,
+          );
         }
       }
     }
     loadingData.value = false;
+  }
+
+  /// fills the demo account of the bundled server
+  void fillDemoAccount({bool librarian = false}) {
+    emailController.text = librarian
+        ? 'librarian@maktabty.app'
+        : 'demo@maktabty.app';
+    passwordController.text = '12345678';
   }
 
   @override

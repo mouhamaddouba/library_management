@@ -1,50 +1,63 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:get/get.dart';
-import 'package:library_management/control/author_books_controller.dart';
-import 'package:library_management/util/constants/const_controller_tags.dart';
 import 'package:library_management/view/screen/about_author/widget/author_book_item.dart';
-import 'package:library_management/view/widget/general/app_loading_indicator.dart';
-import 'package:library_management/view/widget/general/loading_error_widget.dart';
+import '../../../../control/author_books_controller.dart';
+import '../../../../util/constants/const_controller_tags.dart';
+import '../../../../util/motion/reveal.dart';
+import '../../../../util/motion/skeleton.dart';
+import '../../../../util/motion/smooth_switcher.dart';
+import '../../../widget/general/loading_error_widget.dart';
+import '../../../widget/general/no_data_widget.dart';
 
 class AuthorBooksBuilder extends StatelessWidget {
-  const AuthorBooksBuilder({Key? key, required this.authorId})
-      : super(key: key);
+  const AuthorBooksBuilder({super.key, required this.authorId});
   final String authorId;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: GetBuilder<AuthorBooksController>(
-          init: AuthorBooksController(authorId),
-          tag: kAuthorBooksControllerTag,
-          builder: (controller) {
-            if (controller.loadingData) {
-              return const AppLoadingIndicator();
-            }
-
-            if (controller.hasError) {
-              return LoadingErrorWidget(onTap: controller.getAuthorBooks);
-            }
-
-            return ListView.builder(
-              primary: false,
-              shrinkWrap: true,
-              itemCount: controller.authorBooks.length,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 20.w,
-                    vertical: 8.h,
+    return GetBuilder<AuthorBooksController>(
+      init: AuthorBooksController(authorId),
+      tag: '$kAuthorBooksControllerTag$authorId',
+      builder: (controller) {
+        Widget child;
+        if (controller.loadingData) {
+          child = Column(
+            key: const ValueKey('loading'),
+            children: List.generate(
+              3,
+              (_) => const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 7),
+                child: Skeleton(height: 120, radius: 22),
+              ),
+            ),
+          );
+        } else if (controller.hasError) {
+          child = LoadingErrorWidget(onTap: controller.getAuthorBooks);
+        } else if (controller.authorBooks.isEmpty) {
+          child = const NoDataWidget();
+        } else {
+          child = Column(
+            key: const ValueKey('content'),
+            children: [
+              for (var i = 0; i < controller.authorBooks.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 7,
                   ),
-                  child: AuthorBookItem(
-                    book: controller.authorBooks[index],
+                  child: Reveal(
+                    index: i,
+                    child: AuthorBookItem(
+                      book: controller.authorBooks[i],
+                      heroTag: 'author-${controller.authorBooks[i].id}',
+                    ),
                   ),
-                );
-              },
-            );
-          }),
+                ),
+            ],
+          );
+        }
+        return SmoothSwitcher(child: child);
+      },
     );
   }
 }

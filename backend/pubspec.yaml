@@ -1,0 +1,7 @@
+name: library_server
+description: Standalone demo server for the Maktabty library app.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.10.0

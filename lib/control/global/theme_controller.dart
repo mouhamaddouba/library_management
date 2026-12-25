@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:get/get.dart';
 import 'package:library_management/util/constants/const_prefs_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ThemeController extends GetxController {
   ThemeMode themeMode = ThemeMode.system;
 
-  changeThemeMode() async {
+  Future<void> changeThemeMode() async {
     late bool darkModeActive;
 
     if (themeMode == ThemeMode.light) {
@@ -26,10 +26,7 @@ class ThemeController extends GetxController {
 
   void getInitialThemeMode() async {
     SharedPreferences preferences = await SharedPreferences.getInstance();
-    bool isDarkModeActive = preferences.getBool(
-          kIsDarkModeActiveKey,
-        ) ??
-        false;
+    bool isDarkModeActive = preferences.getBool(kIsDarkModeActiveKey) ?? false;
     if (isDarkModeActive) {
       themeMode = ThemeMode.dark;
     } else {

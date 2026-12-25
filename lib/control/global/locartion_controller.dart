@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
+import 'package:library_management/util/ui/material.dart';
+import '../../util/show_toast.dart';
 import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
-import '../../../util/constants/const_controller_tags.dart';
+import '../../util/constants/const_controller_tags.dart';
 import '../map_controller.dart';
 
 class LocationController extends GetxController {
@@ -18,14 +18,10 @@ class LocationController extends GetxController {
     if (!serviceEnabled) {
       /// Location services are not enabled
       /// throws an error must be handled
-      Fluttertoast.showToast(
-          msg: locale.tr('location_disabled'),
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.BOTTOM,
-          timeInSecForIosWeb: 1,
-          backgroundColor: Theme.of(Get.context!).colorScheme.secondary,
-          textColor: Colors.white,
-          fontSize: 16.0);
+      showAppToast(
+        locale.tr('location_disabled'),
+        icon: Icons.location_off_rounded,
+      );
       return Future.error('Location services are disabled.');
     }
 
@@ -38,14 +34,10 @@ class LocationController extends GetxController {
         /// Android's shouldShowRequestPermissionRationale
         /// returned true. According to Android guidelines
         /// your App should show an explanatory UI now.
-        Fluttertoast.showToast(
-            msg: locale.tr('location_permission_reason'),
-            toastLength: Toast.LENGTH_SHORT,
-            gravity: ToastGravity.BOTTOM,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Theme.of(Get.context!).colorScheme.secondary,
-            textColor: Colors.white,
-            fontSize: 16.0);
+        showAppToast(
+          locale.tr('location_permission_reason'),
+          icon: Icons.location_off_rounded,
+        );
 
         return Future.error('Location permissions are denied');
       }
@@ -53,27 +45,26 @@ class LocationController extends GetxController {
 
     if (permission == LocationPermission.deniedForever) {
       /// Permissions are denied forever, handle appropriately.
-      Fluttertoast.showToast(
-          msg: locale.tr('location_permission_reason'),
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.BOTTOM,
-          timeInSecForIosWeb: 1,
-          backgroundColor: Theme.of(Get.context!).colorScheme.secondary,
-          textColor: Colors.white,
-          fontSize: 16.0);
+      showAppToast(
+        locale.tr('location_permission_reason'),
+        icon: Icons.location_off_rounded,
+      );
       return Future.error(
-          'Location permissions are permanently denied, we cannot request permissions.');
+        'Location permissions are permanently denied, we cannot request permissions.',
+      );
     }
 
     /// When we reach here, permissions are granted
     if (Get.isRegistered<MapController>(tag: kMapControllerTag)) {
-      final MapController mapController = Get.find(
-        tag: kMapControllerTag,
-      );
+      final MapController mapController = Get.find(tag: kMapControllerTag);
       mapController.isMyLocationEnabled = true;
       mapController.update();
     }
 
-    return await Geolocator.getCurrentPosition();
+    return await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.medium,
+      ),
+    );
   }
 }

@@ -5,7 +5,7 @@ enum HomeScreens { home, bookshelf, libraries, profile }
 class HomeScreenController extends GetxController {
   HomeScreens currentHomeScreen = HomeScreens.home;
 
-  changeHomeScreen(HomeScreens newHome) {
+  void changeHomeScreen(HomeScreens newHome) {
     currentHomeScreen = newHome;
     update();
   }

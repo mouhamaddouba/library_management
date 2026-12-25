@@ -1,14 +1,13 @@
 import 'login_model.dart';
 
 class ReviewsModel {
-  ReviewsModel({
-    required this.data,
-  });
+  ReviewsModel({required this.data});
   late final List<SingleReview> data;
 
   ReviewsModel.fromJson(Map<String, dynamic> json) {
-    data =
-        List.from(json['data']).map((e) => SingleReview.fromJson(e)).toList();
+    data = List.from(
+      json['data'],
+    ).map((e) => SingleReview.fromJson(e)).toList();
   }
 }
 
@@ -25,12 +24,14 @@ class SingleReview {
   late final String book;
   late final String? id;
   User? user;
+  DateTime? createdAt;
 
   SingleReview.fromJson(Map<String, dynamic> json) {
     comment = json['comment'] ?? '';
     rating = (json['rating'] ?? 0) * 1.0;
     book = json['book'];
     id = json['id'] ?? '';
+    createdAt = DateTime.tryParse(json['createdAt']?.toString() ?? '');
     if (json['user'] != null) {
       user = User.fromJson(json['user']);
     }

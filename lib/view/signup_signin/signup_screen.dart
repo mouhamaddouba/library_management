@@ -1,113 +1,103 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:library_management/util/constants/const_controller_tags.dart';
 import 'package:get/get.dart';
 import 'package:library_management/view/signup_signin/signin_screen.dart';
 import 'package:library_management/view/signup_signin/widget/signup_info_field.dart';
-import 'package:library_management/view/widget/general/loading_icon.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
 import '../../control/signup_signin/signup_controller.dart';
+import '../../util/motion/page_transition.dart';
+import '../../util/motion/reveal.dart';
+import '../../util/theme/app_palette.dart';
 import '../widget/general/general_app_actions_button.dart';
 import '../widget/general/secondary_appbar.dart';
 
 class SignUpScreen extends StatelessWidget {
-  SignUpScreen({Key? key}) : super(key: key);
+  SignUpScreen({super.key});
 
-  final SignUpController signUpController =
-      Get.put(SignUpController(), tag: kSignupControllerTag);
+  final SignUpController signUpController = Get.put(
+    SignUpController(),
+    tag: kSignupControllerTag,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    const types = RegisterFieldType.values;
     return Scaffold(
-      body: Stack(
-        children: [
-          Obx(() {
-            return LoadingIcon(isLoading: signUpController.loadingData.value);
-          }),
-          Obx(() {
-            if (signUpController.loadingData.value) {
-              return Container();
-            }
-            return SafeArea(
-              child: SecondaryAppBar(
-                title: locale.tr('signUp'),
-                child: Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20.w),
-                      child: Column(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: SecondaryAppBar(
+            title: locale.tr('create_account'),
+            subtitle: locale.tr('signup_subtitle'),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+              child: Form(
+                key: signUpController.formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Reveal(
+                      index: 1,
+                      child: Row(
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Container(
-                              width: 113.w,
-                              height: 113.w,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardColor,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                    width: 5,
-                                    color: Theme.of(context).hintColor),
-                              ),
+                          const Expanded(
+                            child: RegisterInfoField(
+                              type: RegisterFieldType.firstName,
                             ),
                           ),
-                          Form(
-                            key: signUpController.formKey,
-                            child: Column(
-                              children: [
-                                for (var type in RegisterFieldType.values)
-                                  Padding(
-                                    padding:
-                                        EdgeInsets.symmetric(vertical: 10.h),
-                                    child: RegisterInfoField(type: type),
-                                  ),
-                              ],
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: RegisterInfoField(
+                              type: RegisterFieldType.lastName,
                             ),
                           ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 20.h),
-                            child: GeneralAppActionsButton(
-                              title: locale.tr('signUp'),
-                              width: MediaQuery.of(context).size.width,
-                              onTap: () => signUpController.registerUser(),
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 20.w),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  locale.tr('already_have_account_hint'),
-                                  style: Theme.of(context).textTheme.bodyText1,
-                                ),
-                                TextButton(
-                                  onPressed: () =>
-                                      Get.off(() => SignInScreen()),
-                                  child: Text(
-                                    locale.tr('signIn'),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyText1
-                                        ?.copyWith(
-                                          color: Theme.of(context).focusColor,
-                                          decoration: TextDecoration.underline,
-                                        ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
                         ],
                       ),
                     ),
-                  ),
+                    for (var i = 2; i < types.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Reveal(
+                          index: i,
+                          child: RegisterInfoField(type: types[i]),
+                        ),
+                      ),
+                    const SizedBox(height: 26),
+                    Reveal(
+                      index: types.length,
+                      child: Obx(() {
+                        return GeneralAppActionsButton(
+                          title: locale.tr('signUp'),
+                          loading: signUpController.loadingData.value,
+                          width: double.infinity,
+                          onTap: () => signUpController.registerUser(),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          locale.tr('already_have_account_hint'),
+                          style: context.text.bodyMedium?.copyWith(
+                            color: p.inkSoft,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => AppNav.off(() => SignInScreen()),
+                          child: Text(locale.tr('signIn')),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            );
-          })
-        ],
+            ),
+          ),
+        ),
       ),
     );
   }

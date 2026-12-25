@@ -4,16 +4,15 @@ import 'package:library_management/control/global/user_controller.dart';
 import 'package:get/get.dart';
 import 'package:library_management/util/constants/const_controller_tags.dart';
 
-serverErrorsHandler(dynamic exception) {
+void serverErrorsHandler(dynamic exception) {
   if (kDebugMode) {
-    print(exception);
+    debugPrint('$exception');
   }
-  if (exception is DioError) {
-    DioError dioError = exception;
+  if (exception is DioException) {
     if (kDebugMode) {
-      print(dioError.response!);
+      debugPrint('${exception.response}');
     }
-    if (dioError.response?.statusCode == 401) {
+    if (exception.response?.statusCode == 401) {
       /// credentials error
       final UserController userController = Get.find(tag: kUserControllerTag);
       userController.signoutUser();

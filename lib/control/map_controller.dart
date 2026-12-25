@@ -1,15 +1,17 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:library_management/model/libraries_model.dart';
 import 'package:library_management/util/constants/const_controller_tags.dart';
-import 'package:library_management/util/constants/const_locales.dart';
 import 'package:library_management/view/screen/library_details_screen.dart';
 import '../model/books_model.dart';
 import '../util/make_marker.dart';
+import '../util/map/maps_support.dart';
+import '../util/motion/page_transition.dart';
+import '../view/widget/general/price_text.dart';
 import '../util/map/get_user_location.dart';
 import '../util/map/strings_matcher.dart';
 import 'home_screens/libraries_controller.dart';
@@ -18,13 +20,17 @@ enum SearchMode { book, library }
 
 class MapController extends GetxController {
   SearchMode searchMode = SearchMode.library;
-  Completer mapCompleter = Completer();
+  Completer<GoogleMapController> mapCompleter = Completer();
   MarkersManager markersManager = MarkersManager();
 
-  final LibrariesController librariesController = Get.put(
-    LibrariesController(),
-    tag: kLibrariesControllerTag,
-  );
+  final LibrariesController librariesController =
+      Get.isRegistered<LibrariesController>(tag: kLibrariesControllerTag)
+      ? Get.find(tag: kLibrariesControllerTag)
+      : Get.put(LibrariesController(), tag: kLibrariesControllerTag);
+
+  /// libraries (and, in book mode, the matching books) shown under the map
+  List<SingleLibrary> visibleLibraries = [];
+  List<SingleBook> visibleBooks = [];
 
   Set<Marker> markers = {};
   bool isMyLocationEnabled = false;
@@ -52,9 +58,9 @@ class MapController extends GetxController {
 
     if (searchMode == SearchMode.library) {
       for (var library in librariesController.libraries!.data) {
-        if (library.name
-            .toLowerCase()
-            .contains(searchFieldController.text.toLowerCase())) {
+        if (library.name.toLowerCase().contains(
+          searchFieldController.text.toLowerCase(),
+        )) {
           matchedLibraries.add(library);
         }
       }
@@ -65,9 +71,9 @@ class MapController extends GetxController {
         }
 
         for (var book in library.books) {
-          if (book.title
-              .toLowerCase()
-              .contains(searchFieldController.text.toLowerCase())) {
+          if (book.title.toLowerCase().contains(
+            searchFieldController.text.toLowerCase(),
+          )) {
             matchedBooks.add(book);
             matchedLibraries.add(library);
           }
@@ -82,6 +88,8 @@ class MapController extends GetxController {
       }
     } else {
       markers.clear();
+      visibleLibraries = [];
+      visibleBooks = [];
       update();
     }
   }
@@ -91,9 +99,11 @@ class MapController extends GetxController {
       Position position = await getLocation();
       animateCameraToPosition(LatLng(position.latitude, position.longitude));
       SingleLibrary closestLibrary = librariesController.libraries!.data[0];
-      for (int libIndex = 0;
-          libIndex < librariesController.libraries!.data.length;
-          libIndex++) {
+      for (
+        int libIndex = 0;
+        libIndex < librariesController.libraries!.data.length;
+        libIndex++
+      ) {
         double latDifference =
             (librariesController.libraries!.data[libIndex].lat -
                     position.latitude)
@@ -120,11 +130,13 @@ class MapController extends GetxController {
     } catch (exception) {
       /// couldn't get user location
       animateCameraToPosition(
-        LatLng(librariesController.libraries!.data[0].lat,
-            librariesController.libraries!.data[0].lng),
+        LatLng(
+          librariesController.libraries!.data[0].lat,
+          librariesController.libraries!.data[0].lng,
+        ),
       );
       if (kDebugMode) {
-        print(exception);
+        debugPrint('$exception');
       }
     }
   }
@@ -134,6 +146,7 @@ class MapController extends GetxController {
   Future<void> animateCameraToPosition(LatLng target) async {
     CameraPosition cameraPosition = CameraPosition(target: target, zoom: 14);
     CameraUpdate cameraUpdate = CameraUpdate.newCameraPosition(cameraPosition);
+    if (!liveMapsSupported) return;
     GoogleMapController controller = await mapCompleter.future;
     controller.animateCamera(cameraUpdate);
   }
@@ -144,6 +157,9 @@ class MapController extends GetxController {
     required List<SingleLibrary> libraries,
   }) async {
     markers.clear();
+    visibleLibraries = libraries;
+    visibleBooks = books;
+    update();
     int lowestPriceLibraryIndex = 0;
     for (int i = 0; i < books.length; i++) {
       double currentLowestPrice = books[lowestPriceLibraryIndex].price;
@@ -153,49 +169,51 @@ class MapController extends GetxController {
       }
     }
 
-    String priceUnit = Get.locale == kArabicLocale ? 'ل.س' : "SP";
-
     for (int i = 0; i < books.length; i++) {
       double bookPrice = books[i].price;
-      markers.add(Marker(
-        markerId: MarkerId(
-          libraries[i].id,
+      markers.add(
+        Marker(
+          markerId: MarkerId(libraries[i].id),
+          position: LatLng(libraries[i].lat, libraries[i].lng),
+          icon: await markersManager.getBitmapMarker(
+            markerTitle: formatPrice(bookPrice),
+            highlighted: i == lowestPriceLibraryIndex,
+          ),
+          onTap: () =>
+              AppNav.to(() => LibraryDetailsScreen(library: libraries[i])),
         ),
-        position: LatLng(
-          libraries[i].lat,
-          libraries[i].lng,
-        ),
-        icon: await markersManager.getBitmapMarker(
-          markerTitle: '$bookPrice $priceUnit',
-        ),
-        onTap: () => Get.to(
-          () => LibraryDetailsScreen(library: libraries[i]),
-        ),
-      ));
+      );
     }
 
-    animateCameraToPosition(LatLng(
-      libraries[lowestPriceLibraryIndex].lat,
-      libraries[lowestPriceLibraryIndex].lng,
-    ));
+    animateCameraToPosition(
+      LatLng(
+        libraries[lowestPriceLibraryIndex].lat,
+        libraries[lowestPriceLibraryIndex].lng,
+      ),
+    );
     update();
   }
 
   /// handles adding markers to [markers] and updates map widget
-  Future<void> setMapMarkers({
-    required List<SingleLibrary> libraries,
-  }) async {
+  Future<void> setMapMarkers({required List<SingleLibrary> libraries}) async {
     markers.clear();
+    visibleLibraries = libraries;
+    visibleBooks = [];
+    update();
     int bestMarchingLibraryIndex = 0;
     for (int i = 0; i < libraries.length; i++) {
       String searchWord = searchFieldController.text;
       String currentBestMatch = libraries[bestMarchingLibraryIndex].name;
       String comparedValue = libraries[i].name;
 
-      int currentBestMatchedCharacters =
-          findCommonCharacters(searchWord, currentBestMatch);
-      int comparedValueCharacters =
-          findCommonCharacters(comparedValue, currentBestMatch);
+      int currentBestMatchedCharacters = findCommonCharacters(
+        searchWord,
+        currentBestMatch,
+      );
+      int comparedValueCharacters = findCommonCharacters(
+        comparedValue,
+        currentBestMatch,
+      );
       if (currentBestMatchedCharacters < comparedValueCharacters) {
         bestMarchingLibraryIndex = i;
       }
@@ -208,28 +226,24 @@ class MapController extends GetxController {
         libraryName = '${nameWords[0]} ${nameWords[1]}';
       }
 
-      markers.add(Marker(
-        markerId: MarkerId(
-          libraries[i].id,
+      markers.add(
+        Marker(
+          markerId: MarkerId(libraries[i].id),
+          position: LatLng(libraries[i].lat, libraries[i].lng),
+          icon: await markersManager.getBitmapMarker(markerTitle: libraryName),
+          onTap: () =>
+              AppNav.to(() => LibraryDetailsScreen(library: libraries[i])),
         ),
-        position: LatLng(
-          libraries[i].lat,
-          libraries[i].lng,
-        ),
-        icon: await markersManager.getBitmapMarker(
-          markerTitle: libraryName,
-        ),
-        onTap: () => Get.to(
-          () => LibraryDetailsScreen(library: libraries[i]),
-        ),
-      ));
+      );
     }
 
     if (searchFieldController.text.trim().isNotEmpty) {
-      animateCameraToPosition(LatLng(
-        libraries[bestMarchingLibraryIndex].lat,
-        libraries[bestMarchingLibraryIndex].lng,
-      ));
+      animateCameraToPosition(
+        LatLng(
+          libraries[bestMarchingLibraryIndex].lat,
+          libraries[bestMarchingLibraryIndex].lng,
+        ),
+      );
     }
     update();
   }

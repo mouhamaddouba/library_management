@@ -4,16 +4,17 @@ import 'package:library_management/util/constants/const_controller_tags.dart';
 import 'package:library_management/view/home/home_screen.dart';
 import 'package:library_management/view/library/home_screen/librarian_home_screen.dart';
 import 'package:library_management/view/screen/intro_screen.dart';
+import 'motion/page_transition.dart';
 
 Future<void> initialScreenGetter() async {
   final UserController userController = Get.find(tag: kUserControllerTag);
   if (await userController.checkUserToken()) {
     if (userController.userData!.user.role.toLowerCase() == 'user') {
-      Get.offAll(() => const HomeScreen());
+      AppNav.offAll(() => const HomeScreen());
     } else {
-      Get.offAll(() => const LibrarianHomeScreen());
+      AppNav.offAll(() => const LibrarianHomeScreen());
     }
   } else {
-    Get.offAll(() => const IntroScreen());
+    AppNav.offAll(() => const IntroScreen());
   }
 }

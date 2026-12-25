@@ -11,7 +11,11 @@ class AuthorsController extends GetxController {
     loadingData = true;
     hasError = false;
     update();
-    authors = await getAuthorsList();
+    try {
+      authors = await getAuthorsList();
+    } catch (_) {
+      hasError = true;
+    }
     loadingData = false;
     update();
   }

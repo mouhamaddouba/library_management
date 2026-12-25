@@ -1,17 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:get/get.dart';
 import 'package:library_management/control/all_books_controller.dart';
-import 'package:library_management/util/constants/const_controller_tags.dart';
 import 'package:library_management/view/screen/about_author/widget/author_book_item.dart';
-import 'package:library_management/view/widget/general/app_loading_indicator.dart';
-import 'package:library_management/view/widget/general/loading_error_widget.dart';
-import 'package:library_management/view/widget/general/no_data_widget.dart';
+import '../../../../util/constants/const_controller_tags.dart';
+import '../../../../util/motion/reveal.dart';
+import '../../../../util/motion/skeleton.dart';
+import '../../../widget/general/loading_error_widget.dart';
+import '../../../widget/general/no_data_widget.dart';
 
+/// Latest books as a sliver list of book rows.
 class LatestAddedBooksList extends StatelessWidget {
-  const LatestAddedBooksList({
-    Key? key,
-  }) : super(key: key);
+  const LatestAddedBooksList({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -19,33 +18,38 @@ class LatestAddedBooksList extends StatelessWidget {
       init: AllBooksController(),
       tag: kAllBooksControllerTag,
       builder: (controller) {
-        if (controller.loadingData) {
-          return const AppLoadingIndicator();
-        }
-
-        if (controller.hasError) {
-          return LoadingErrorWidget(onTap: controller.getAuthorBooks);
-        }
-
-        if (controller.booksList.isEmpty) {
-          return const NoDataWidget();
-        }
-        return ListView.builder(
-          primary: false,
-          shrinkWrap: true,
-          itemCount: controller.booksList.length > 10
-              ? 10
-              : controller.booksList.length,
-          itemBuilder: (context, index) {
-            int currentIndex = controller.booksList.length - 1 - index;
-            return Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: 20.w,
-                vertical: 8.h,
+        if (controller.loadingData && controller.booksList.isEmpty) {
+          return SliverList.list(
+            children: List.generate(
+              3,
+              (_) => const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 7),
+                child: Skeleton(height: 120, radius: 22),
               ),
-              child: AuthorBookItem(book: controller.booksList[currentIndex]),
-            );
-          },
+            ),
+          );
+        }
+        if (controller.hasError) {
+          return SliverToBoxAdapter(
+            child: LoadingErrorWidget(onTap: controller.getAuthorBooks),
+          );
+        }
+        if (controller.booksList.isEmpty) {
+          return const SliverToBoxAdapter(child: NoDataWidget());
+        }
+        final books = controller.booksList.reversed.take(10).toList();
+        return SliverList.builder(
+          itemCount: books.length,
+          itemBuilder: (context, index) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 7),
+            child: Reveal(
+              index: index,
+              child: AuthorBookItem(
+                book: books[index],
+                heroTag: 'latest-${books[index].id}',
+              ),
+            ),
+          ),
         );
       },
     );

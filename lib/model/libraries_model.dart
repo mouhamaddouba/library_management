@@ -3,14 +3,13 @@ import 'books_model.dart';
 import 'package:get/get.dart';
 
 class LibrariesModel {
-  LibrariesModel({
-    required this.data,
-  });
+  LibrariesModel({required this.data});
   late final List<SingleLibrary> data;
 
   LibrariesModel.fromJson(Map<String, dynamic> json) {
-    data =
-        List.from(json['data']).map((e) => SingleLibrary.fromJson(e)).toList();
+    data = List.from(
+      json['data'],
+    ).map((e) => SingleLibrary.fromJson(e)).toList();
   }
 }
 
@@ -33,13 +32,15 @@ class SingleLibrary {
   SingleLibrary.fromJson(Map<String, dynamic> json) {
     id = json['_id'] ?? json['id'] ?? '';
     name = (Get.locale == kArabicLocale ? json['nameAr'] : json['name']) ?? '';
-    description = (Get.locale == kArabicLocale
+    description =
+        (Get.locale == kArabicLocale
             ? json['descriptionAr']
             : json['description']) ??
         '';
-    lat = json['lat'] ?? 0.0;
-    lng = json['lng'] ?? 0.0;
-    books =
-        List.from(json['books']).map((e) => SingleBook.fromJson(e)).toList();
+    lat = (json['lat'] as num?)?.toDouble() ?? 0.0;
+    lng = (json['lng'] as num?)?.toDouble() ?? 0.0;
+    books = List.from(
+      json['books'] ?? [],
+    ).map((e) => SingleBook.fromJson(e)).toList();
   }
 }

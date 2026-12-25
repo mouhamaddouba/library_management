@@ -6,6 +6,7 @@ const String kAgeKey = 'kAgeKey';
 const String kEmailKey = 'kEmailKey';
 const String kUserRoleKey = 'kUserRoleKey';
 const String kLibraryIdKey = 'kLibraryIdKey';
+const String kUserImageKey = 'kUserImageKey';
 
 /// settings
 const String kSavedAppLocaleKey = 'kSavedAppLocaleKey';

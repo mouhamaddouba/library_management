@@ -1,8 +1,8 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:get/get.dart';
 import 'package:library_management/control/librarian/library_books_controller.dart';
 import 'package:library_management/util/show_dialog.dart';
@@ -10,8 +10,10 @@ import 'dart:io';
 import 'package:dio/dio.dart' as network;
 import '../../model/authors_model.dart';
 import '../../util/api/api_links.dart';
+import '../../util/api/app_dio.dart';
 import '../../util/api/server_errors_handler.dart';
 import '../../util/constants/const_controller_tags.dart';
+import '../../util/show_toast.dart';
 import '../../view/library/add_book/widget/date_picker_dialog.dart';
 import '../global/user_controller.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
@@ -31,109 +33,143 @@ class AddBookController extends GetxController {
 
   late final TextEditingController copiesCountController;
 
-  var storage = FirebaseStorage.instance;
-
   File? bookCoverFile;
   File? bookPdfFile;
   DateTime? publishDate;
   SingleAuthor? bookAuthor;
 
   void pickFile({bool pickPdf = false}) async {
-    late FilePickerResult? result;
-    if (pickPdf) {
-      result = await FilePicker.platform.pickFiles(
-          type: FileType.custom, allowedExtensions: ['jpg', 'pdf', 'doc']);
-    } else {
-      result = await FilePicker.platform.pickFiles(
-        type: FileType.image,
-      );
-    }
+    final PlatformFile? result = pickPdf
+        ? await FilePicker.pickFile(
+            type: FileType.custom,
+            allowedExtensions: ['pdf'],
+          )
+        : await FilePicker.pickFile(type: FileType.image);
 
-    if (result != null) {
-      File file = File(result.files.single.path!);
+    if (result?.path != null) {
+      File file = File(result!.path!);
       if (pickPdf) {
         bookPdfFile = file;
       } else {
         bookCoverFile = file;
       }
-    } else {
-      // User canceled the picker
     }
     update();
   }
 
   void pickPublishDate() async {
-    publishDate = await showBookPublishDatePicker();
+    publishDate = await showBookPublishDatePicker() ?? publishDate;
     update();
   }
 
-  Future<String> uploadFileToFirebase(File file) async {
-    TaskSnapshot taskSnapshot =
-        await storage.ref(file.path.split('/').last).putFile(file);
-    final String downloadUrl = await taskSnapshot.ref.getDownloadURL();
-
-    return downloadUrl;
+  void selectAuthor(SingleAuthor? author) {
+    bookAuthor = author;
+    update();
   }
 
-  uploadBook() async {
-    if (bookCoverFile == null) {
-      showAppDialog('missing data');
+  /// Uploads to Firebase Storage, or keeps the local path when the app runs
+  /// on the bundled demo server (or Firebase is not set up on this device).
+  Future<String> uploadFile(File file) async {
+    if (ApiLinks.useMockApi || Firebase.apps.isEmpty) {
+      return file.path;
+    }
+    TaskSnapshot taskSnapshot = await FirebaseStorage.instance
+        .ref(file.path.split('/').last)
+        .putFile(file);
+    return taskSnapshot.ref.getDownloadURL();
+  }
+
+  double? _number(TextEditingController controller) =>
+      double.tryParse(controller.text.trim().replaceAll(',', ''));
+
+  String? validate() {
+    if (nameController.text.trim().isEmpty) {
+      return locale.tr('missing_book_name');
+    }
+    if (bookAuthor == null) return locale.tr('missing_author');
+    if (publishDate == null) return locale.tr('missing_release_date');
+    if (_number(buyPriceController) == null ||
+        _number(borrowPriceController) == null ||
+        _number(ePriceController) == null ||
+        int.tryParse(copiesCountController.text.trim()) == null) {
+      return locale.tr('missing_prices');
+    }
+    return null;
+  }
+
+  Future<void> uploadBook() async {
+    final problem = validate();
+    if (problem != null) {
+      showAppToast(problem, tone: ToastTone.error);
       return;
     }
 
     loadingData = true;
     update();
-    String coverLink = await uploadFileToFirebase(bookCoverFile!);
-    String pdfLink = '';
 
-    if (bookPdfFile != null) {
-      pdfLink = await uploadFileToFirebase(bookPdfFile!);
-    }
-    if (kDebugMode) {
-      print('image link $coverLink');
-    }
-
-    /// upload data
     try {
-      update();
-      network.Dio dio = network.Dio();
+      String coverLink = bookCoverFile == null
+          ? ''
+          : await uploadFile(bookCoverFile!);
+      String pdfLink = bookPdfFile == null
+          ? ''
+          : await uploadFile(bookPdfFile!);
+      if (kDebugMode) {
+        debugPrint('cover link $coverLink');
+      }
+
+      final dio = createDio();
       final UserController userController = Get.find(tag: kUserControllerTag);
       await dio.post(
         ApiLinks.domainLink + ApiLinks.booksLink,
-        options: network.Options(headers: {
-          "Authorization": "Bearer ${userController.userData!.accessToken}"
-        }),
+        options: network.Options(
+          headers: {
+            "Authorization": "Bearer ${userController.userData!.accessToken}",
+          },
+        ),
         data: {
-          "title": nameController.text,
-          "titleAr": nameArabicController.text,
-          "description": descriptionController.text,
-          "descriptionAr": descriptionArabicController.text,
-          "copies": double.parse(copiesCountController.text),
-          "pulbishedDate": publishDate.toString(),
-          "eBookPrice": double.parse(ePriceController.text),
-          "price": double.parse(buyPriceController.text),
-          "priceForBorrow": double.parse(borrowPriceController.text),
-          "ebook": bookPdfFile == null,
+          "title": nameController.text.trim(),
+          "titleAr": nameArabicController.text.trim(),
+          "description": descriptionController.text.trim(),
+          "descriptionAr": descriptionArabicController.text.trim(),
+          "copies": int.parse(copiesCountController.text.trim()),
+          "pulbishedDate": publishDate!.toIso8601String(),
+          "eBookPrice": _number(ePriceController),
+          "price": _number(buyPriceController),
+          "priceForBorrow": _number(borrowPriceController),
+          "ebook": bookPdfFile != null,
           "pdfLink": pdfLink,
           "cover": coverLink,
           "author": bookAuthor!.id,
         },
       );
-      showAppDialog(locale.tr('upload_book_success'));
-      if (Get.isRegistered(tag: kLibrarianBooksControllerTag)) {
-        final LibraryBooksController libraryBooksController =
-            Get.find(tag: kLibrarianBooksControllerTag);
+      loadingData = false;
+      update();
+      if (Get.isRegistered<LibraryBooksController>(
+        tag: kLibrarianBooksControllerTag,
+      )) {
+        final LibraryBooksController libraryBooksController = Get.find(
+          tag: kLibrarianBooksControllerTag,
+        );
         libraryBooksController.getLibrarianBooks();
       }
+      await showAppDialog(
+        locale.tr('upload_book_success'),
+        icon: Icons.check_rounded,
+        acceptFunction: () {
+          Get.back();
+          Get.back();
+        },
+      );
     } catch (exception) {
       loadingData = false;
       update();
-      showAppDialog(locale.tr('default_error_message'));
+      showAppDialog(
+        locale.tr('default_error_message'),
+        icon: Icons.cloud_off_rounded,
+      );
       serverErrorsHandler(exception);
     }
-
-    loadingData = false;
-    update();
   }
 
   @override
@@ -145,7 +181,7 @@ class AddBookController extends GetxController {
     borrowPriceController = TextEditingController();
     nameArabicController = TextEditingController();
     descriptionArabicController = TextEditingController();
-    copiesCountController = TextEditingController();
+    copiesCountController = TextEditingController(text: '1');
     super.onInit();
   }
 

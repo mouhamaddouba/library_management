@@ -1,3 +1,4 @@
+import '../util/api/app_dio.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart' as network;
 import 'package:library_management/control/global/user_controller.dart';
@@ -20,12 +21,15 @@ class AllBooksController extends GetxController {
 
       final UserController userController = Get.find(tag: kUserControllerTag);
 
-      network.Dio dio = network.Dio();
-      network.Response response = await dio.get(
-          ApiLinks.domainLink + ApiLinks.booksLink,
-          options: network.Options(headers: {
-            "Authorization": "Bearer ${userController.userData!.accessToken}"
-          }));
+      final dio = createDio();
+      final response = await dio.get(
+        ApiLinks.domainLink + ApiLinks.booksLink,
+        options: network.Options(
+          headers: {
+            "Authorization": "Bearer ${userController.userData!.accessToken}",
+          },
+        ),
+      );
       BooksModel booksModel = BooksModel.fromJson(response.data);
       booksList = booksModel.data;
       loadingData = false;

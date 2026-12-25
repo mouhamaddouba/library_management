@@ -1,94 +1,84 @@
-import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:image/image.dart' as images;
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:library_management/util/ui/material.dart';
+import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:library_management/util/constants/const_locales.dart';
-import 'constants/const_assets.dart';
-import 'package:get/get.dart';
+import 'constants/const_colors.dart';
+import 'theme/app_theme.dart';
 
+/// Draws map markers in the app's style: a rounded paper label with the
+/// library name (or a price) and a small pin underneath.
 class MarkersManager {
-  late int _imageWidth;
-  late int _imageHeight;
-  late ui.Image _normalMarkerIcon;
-
-  initMarkers() async {
-    await loadCanvasImage();
-  }
-
-  loadCanvasImage() async {
-    late String iconAssetPath;
-
-    /// change color of image
-
-    iconAssetPath = kOtherLibMarkerImage;
-
-    /// load the icon from assets
-    ByteData byteData = await rootBundle.load(iconAssetPath);
-
-    /// resize the image icon
-    Uint8List imageData = Uint8List.view(byteData.buffer);
-    images.Image markerImageIcon = images.decodePng(imageData)!;
-    images.Image resizedImage = images.copyResize(
-      markerImageIcon,
-      width: (markerImageIcon.width * 0.5).floor(),
-      height: (markerImageIcon.height * 0.5).floor(),
-    );
-
-    /// save image dimensions
-    _imageWidth = resizedImage.width;
-    _imageHeight = resizedImage.height;
-
-    Uint8List resized2Data = Uint8List.fromList(images.encodePng(resizedImage));
-
-    final Completer<ui.Image> completer = Completer();
-
-    /// convert image format to UI image
-    ui.decodeImageFromList(Uint8List.view(resized2Data.buffer), (ui.Image img) {
-      return completer.complete(img);
-    });
-
-    ui.Image finalIcon = await completer.future;
-    _normalMarkerIcon = finalIcon;
-  }
+  Future<void> initMarkers() async {}
 
   Future<BitmapDescriptor> getBitmapMarker({
     required String markerTitle,
+    bool highlighted = false,
   }) async {
-    final ui.PictureRecorder pictureRecorder = ui.PictureRecorder();
-    final Canvas canvas = Canvas(pictureRecorder);
-    final Paint paint1 = Paint();
-
-    late ui.Image usedMarkerIcon = _normalMarkerIcon;
-
-    /// draw the image on canvas
-    canvas.drawImage(usedMarkerIcon, const Offset(0, 0), paint1);
-
-    /// draw library name
-    TextPainter painter = TextPainter(
-        textDirection: Get.locale == kArabicLocale
-            ? TextDirection.rtl
-            : TextDirection.ltr);
-    painter.text = TextSpan(
-      text: markerTitle,
-      style: TextStyle(
-        fontSize: _imageWidth * 0.15,
-        color: Colors.black,
-        fontWeight: FontWeight.bold,
-        overflow: TextOverflow.clip,
+    const scale = 3.0;
+    final painter = TextPainter(
+      textDirection: Get.locale == kArabicLocale
+          ? TextDirection.rtl
+          : TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: '…',
+      text: TextSpan(
+        text: markerTitle,
+        style: TextStyle(
+          fontFamily: kBodyFont,
+          fontSize: 13 * scale,
+          fontWeight: FontWeight.w700,
+          color: highlighted ? kSurfaceColor : kInkColor,
+        ),
       ),
-    );
-    painter.maxLines = 1;
-    painter.layout(maxWidth: _imageWidth * 1);
-    painter.paint(canvas, Offset(30, _imageHeight * 0.85));
+    )..layout(maxWidth: 170 * scale);
 
-    /// final format changes to map icon
-    final img = await pictureRecorder
-        .endRecording()
-        .toImage((_imageWidth * 1.1).floor(), (_imageHeight * 1.1).floor());
-    final data = await img.toByteData(format: ui.ImageByteFormat.png);
-    return BitmapDescriptor.fromBytes(data!.buffer.asUint8List());
+    final padH = 14 * scale;
+    final padV = 9 * scale;
+    final labelW = painter.width + padH * 2 + 14 * scale;
+    final labelH = painter.height + padV * 2;
+    final pin = 10 * scale;
+    final shadow = 6 * scale;
+    final width = labelW + shadow * 2;
+    final height = labelH + pin + shadow * 2;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final body = RRect.fromRectAndRadius(
+      Rect.fromLTWH(shadow, shadow, labelW, labelH),
+      Radius.circular(labelH / 2),
+    );
+    canvas.drawRRect(
+      body.shift(Offset(0, 2 * scale)),
+      Paint()
+        ..color = const Color(0x332B1E10)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 * scale),
+    );
+    final fill = Paint()
+      ..color = highlighted ? kLibraryGreenColor : kSurfaceColor;
+    canvas.drawRRect(body, fill);
+    final tip = Path()
+      ..moveTo(width / 2 - pin * 0.7, shadow + labelH - 1)
+      ..lineTo(width / 2, shadow + labelH + pin)
+      ..lineTo(width / 2 + pin * 0.7, shadow + labelH - 1)
+      ..close();
+    canvas.drawPath(tip, fill);
+    // brass dot
+    canvas.drawCircle(
+      Offset(shadow + padH + 3 * scale, shadow + labelH / 2),
+      4 * scale,
+      Paint()..color = kBrassColor,
+    );
+    painter.paint(canvas, Offset(shadow + padH + 14 * scale, shadow + padV));
+
+    final image = await recorder.endRecording().toImage(
+      width.ceil(),
+      height.ceil(),
+    );
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return BitmapDescriptor.bytes(
+      data!.buffer.asUint8List(),
+      imagePixelRatio: scale,
+    );
   }
 }

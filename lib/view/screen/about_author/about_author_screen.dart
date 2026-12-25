@@ -1,135 +1,115 @@
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:library_management/model/authors_model.dart';
-import 'package:library_management/util/constants/const_assets.dart';
-import 'package:library_management/view/screen/about_author/widget/author_books_builder.dart';
-import 'package:library_management/view/widget/general/app_loading_indicator.dart';
+import 'package:library_management/util/ui/material.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
-import 'package:get/get.dart';
+import 'package:library_management/model/authors_model.dart';
+import 'package:library_management/view/screen/about_author/widget/author_books_builder.dart';
+import '../../../util/motion/reveal.dart';
+import '../../../util/theme/app_palette.dart';
+import '../../widget/general/author_avatar.dart';
+import '../../widget/general/general_back_button.dart';
 
 class AboutAuthorScreen extends StatelessWidget {
-  const AboutAuthorScreen({Key? key, required this.author}) : super(key: key);
+  const AboutAuthorScreen({super.key, required this.author});
   final SingleAuthor author;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Scaffold(
-      body: SingleChildScrollView(
-        primary: true,
-        child: Column(
-          children: [
-            Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                Container(
-                  constraints: BoxConstraints(
-                    minHeight: 392.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor,
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(40),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        height: 96.h,
-                      ),
-                      SizedBox(
-                        width: MediaQuery.of(context).size.width,
-                        height: MediaQuery.of(context).orientation ==
-                                Orientation.portrait
-                            ? 158.h
-                            : null,
-                        child: SvgPicture.asset(
-                          kAppLogoVector,
-                          color: Theme.of(context).cardColor,
-                        ),
-                      ),
-                    ],
-                  ),
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [p.primarySoft, p.paper],
                 ),
-
-                /// front of stack
-                Column(
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Column(
                   children: [
-                    SafeArea(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10.w,
-                        ),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.arrow_back),
-                              color: Theme.of(context).cardColor,
-                              onPressed: Get.back,
-                            )
-                          ],
-                        ),
+                    const Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(16, 8, 16, 0),
+                      child: Row(children: [GeneralBackButton()]),
+                    ),
+                    Hero(
+                      tag: 'author-${author.id}',
+                      child: AuthorAvatar(
+                        url: author.picture,
+                        name: author.name,
+                        size: 118,
                       ),
                     ),
-                    SizedBox(
-                      height: 15.h,
-                    ),
-                    SizedBox(
-                      width: 128.w,
-                      height: 128.w,
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(36),
-                          child: CachedNetworkImage(
-                            imageUrl: author.picture,
-                            fit: BoxFit.fitWidth,
-                            placeholder: (context, url) {
-                              return const AppLoadingIndicator();
-                            },
-                          ),
-                        ),
+                    const SizedBox(height: 16),
+                    Reveal(
+                      child: Text(
+                        author.name,
+                        textAlign: TextAlign.center,
+                        style: context.text.headlineMedium,
                       ),
                     ),
-                    Text(
-                      author.name,
-                      style: Theme.of(context).textTheme.headline4?.copyWith(
-                            color: Theme.of(context).cardColor,
-                          ),
+                    const SizedBox(height: 4),
+                    Reveal(
+                      index: 1,
+                      child: Text(
+                        locale.tr('author'),
+                        style: context.text.labelMedium,
+                      ),
                     ),
-                    SizedBox(
-                      height: 20.h,
-                    ),
+                    const SizedBox(height: 20),
                   ],
                 ),
-              ],
+              ),
             ),
-
-            /// about
-            Padding(
-              padding: EdgeInsets.only(top: 25.h, bottom: 5.h),
+          ),
+          SliverToBoxAdapter(
+            child: Reveal(
+              index: 2,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: p.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.format_quote_rounded, color: p.accent),
+                        const SizedBox(width: 6),
+                        Text(
+                          locale.tr('about_me'),
+                          style: context.text.titleMedium,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(author.bio, style: context.text.bodyMedium),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 28, 24, 8),
               child: Text(
-                locale.tr('about_me'),
-                style: Theme.of(context).textTheme.headline5,
+                locale.tr('books_by_author'),
+                style: context.text.headlineSmall,
               ),
             ),
-
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: 28.w,
-              ),
-              child: Text(
-                author.bio,
-                style: Theme.of(context).textTheme.bodyText2,
-                textAlign: TextAlign.center,
-              ),
-            ),
-
-            /// author books
-            AuthorBooksBuilder(authorId: author.id),
-          ],
-        ),
+          ),
+          SliverToBoxAdapter(child: AuthorBooksBuilder(authorId: author.id)),
+          SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+          ),
+        ],
       ),
     );
   }

@@ -6,9 +6,7 @@ import '../../control/signup_signin/signup_controller.dart';
 import 'package:get/get.dart';
 
 String? validateLoginForms(RegisterFieldType type, String text) {
-  final LoginController loginController = Get.find(
-    tag: kLoginControllerTag,
-  );
+  final LoginController loginController = Get.find(tag: kLoginControllerTag);
   if (type == RegisterFieldType.password ||
       type == RegisterFieldType.confirmPassword) {
     if (type == RegisterFieldType.password) {

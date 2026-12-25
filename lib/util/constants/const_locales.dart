@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:library_management/util/ui/cupertino.dart';
 
 const Locale kArabicLocale = Locale('ar');
 const Locale kEnglishLocale = Locale('en');

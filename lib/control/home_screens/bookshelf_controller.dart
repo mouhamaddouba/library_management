@@ -1,3 +1,4 @@
+import '../../util/api/app_dio.dart';
 import 'package:get/get.dart';
 import 'package:library_management/control/global/user_controller.dart';
 import 'package:dio/dio.dart' as network;
@@ -12,7 +13,7 @@ class BookshelfController extends GetxController {
   bool hasError = false;
   BookshelfModel? bookshelfData;
 
-  updateBooksReadPercentages() async {
+  Future<void> updateBooksReadPercentages() async {
     for (var book in bookshelfData!.data) {
       SharedPreferences preferences = await SharedPreferences.getInstance();
       book.book.readPercentage.value = preferences.getDouble(book.id) ?? 0.0;
@@ -24,13 +25,15 @@ class BookshelfController extends GetxController {
       loadingData = true;
       hasError = false;
       update();
-      network.Dio dio = network.Dio();
+      final dio = createDio();
       final UserController userController = Get.find(tag: kUserControllerTag);
-      network.Response response = await dio.get(
+      final response = await dio.get(
         ApiLinks.domainLink + ApiLinks.bookshelfBooksLink,
-        options: network.Options(headers: {
-          "Authorization": "Bearer ${userController.userData!.accessToken}"
-        }),
+        options: network.Options(
+          headers: {
+            "Authorization": "Bearer ${userController.userData!.accessToken}",
+          },
+        ),
       );
       bookshelfData = BookshelfModel.fromJson(response.data);
 
